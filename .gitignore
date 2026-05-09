@@ -6,3 +6,4 @@
 *.avi
 *.AVI
 VideoSync/image-material/*
+.DS_Store
