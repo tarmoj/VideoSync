@@ -308,6 +308,30 @@ void SyncManager::resetNetwork()
     stopGuestMode();
 }
 
+void SyncManager::suspend()
+{
+    m_announceTimer.stop();
+    stopWebSocketServer();
+    stopUdpListener();
+    if (m_client->state() != QAbstractSocket::UnconnectedState) {
+        m_client->close();
+    }
+    m_clientState = ClientState::Disconnected;
+    updateConnectedState();
+    setConnectionStatus(QStringLiteral("Suspended"));
+    qCDebug(syncLog) << "Network suspended";
+}
+
+void SyncManager::resume()
+{
+    if (m_role == QStringLiteral("host")) {
+        startHostMode();
+    } else {
+        startGuestMode();
+    }
+    qCDebug(syncLog) << "Network resumed";
+}
+
 void SyncManager::startHostMode()
 {
     updateLocalIp();

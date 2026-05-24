@@ -41,6 +41,8 @@ public:
     Q_INVOKABLE void disconnectFromHost();
     Q_INVOKABLE void sendCommand(const QString &action, qint64 position, bool playing);
     Q_INVOKABLE void sendState(qint64 position, bool playing);
+    Q_INVOKABLE void suspend();
+    Q_INVOKABLE void resume();
 
 signals:
     void roleChanged();

@@ -11,7 +11,7 @@ ApplicationWindow {
     width: 640
     height: 480
     visible: true
-    property string version: "0.2.7"
+    property string version: "0.2.8"
     title: qsTr("VideoSync") + " " + version
     color: Material.background
 
@@ -72,6 +72,19 @@ ApplicationWindow {
         if (appSettings.lastVideoPath.length > 0)
             currentVideoSource = appSettings.lastVideoPath
         syncReady = true
+    }
+
+    Connections {
+        target: Qt.application
+        function onStateChanged() {
+            if (Qt.application.state === Qt.ApplicationSuspended) {
+                console.log("App suspended — closing network")
+                if (syncManager) syncManager.suspend()
+            } else if (Qt.application.state === Qt.ApplicationActive) {
+                console.log("App active — opening network")
+                if (syncManager) syncManager.resume()
+            }
+        }
     }
 
     background: Rectangle {
