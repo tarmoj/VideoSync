@@ -50,11 +50,16 @@ ApplicationWindow {
         seekVideoTo(videoPlayer.position + deltaMs)
     }
 
-    // Round semi-transparent button drawn over the video
+    // Round button drawn over the video: transparent by default,
+    // only a faint highlight on hover/press
     component OverlayButton: ToolButton {
+        id: overlayButton
+        property color backgroundColor: "transparent"
         background: Rectangle {
             radius: width / 2
-            color: "#66000000"
+            color: overlayButton.pressed ? "#44ffffff"
+                 : overlayButton.hovered ? "#22ffffff"
+                 : overlayButton.backgroundColor
         }
     }
 
@@ -588,6 +593,7 @@ ApplicationWindow {
 
             OverlayButton {
                 id: fullscreenButton
+                backgroundColor: "#66000000"
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.margins: 12
