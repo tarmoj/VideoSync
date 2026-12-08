@@ -11,5 +11,9 @@
         <file>images/play.svg</file>
         <file>images/stop.svg</file>
         <file>images/pause.svg</file>
+        <file>images/draw-arrow-forward.svg</file>
+        <file>images/draw-arrow-back.svg</file>
+        <file>images/media-seek-forward.svg</file>
+        <file>images/media-seek-backward.svg</file>
     </qresource>
 </RCC>

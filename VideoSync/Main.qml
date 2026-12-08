@@ -34,6 +34,30 @@ ApplicationWindow {
                 + String(seconds).padStart(2, "0")
     }
 
+    // Local seek, also sent to the other devices (unless it came from them)
+    function seekVideoTo(ms) {
+        if (videoPlayer.duration <= 0) {
+            return
+        }
+        const targetPosition = Math.max(0, Math.min(Math.floor(ms), videoPlayer.duration))
+        videoPlayer.position = targetPosition
+        if (syncManager && syncReady && !applyingRemoteUpdate) {
+            syncManager.sendCommand("seek", targetPosition, videoPlayer.isPlaying)
+        }
+    }
+
+    function seekVideoBy(deltaMs) {
+        seekVideoTo(videoPlayer.position + deltaMs)
+    }
+
+    // Round semi-transparent button drawn over the video
+    component OverlayButton: ToolButton {
+        background: Rectangle {
+            radius: width / 2
+            color: "#66000000"
+        }
+    }
+
     function toggleVideoFullscreen() {
         videoFullscreen = !videoFullscreen
         if (videoFullscreen) {
@@ -463,7 +487,106 @@ ApplicationWindow {
                 }
             }
 
-            ToolButton {
+            // Skip buttons: small step (3 s) above, big step (10 s) below
+            Column {
+                id: backButtons
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 12
+                spacing: 12
+                z: 1
+
+                OverlayButton {
+                    icon.source: "qrc:/images/draw-arrow-back.svg"
+                    onClicked: app.seekVideoBy(-3000)
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Back 3 s")
+                }
+
+                OverlayButton {
+                    icon.source: "qrc:/images/media-seek-backward.svg"
+                    onClicked: app.seekVideoBy(-10000)
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Back 10 s")
+                }
+            }
+
+            Column {
+                id: forwardButtons
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.rightMargin: 12
+                spacing: 12
+                z: 1
+
+                OverlayButton {
+                    icon.source: "qrc:/images/draw-arrow-forward.svg"
+                    onClicked: app.seekVideoBy(3000)
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Forward 3 s")
+                }
+
+                OverlayButton {
+                    icon.source: "qrc:/images/media-seek-forward.svg"
+                    onClicked: app.seekVideoBy(10000)
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Forward 10 s")
+                }
+            }
+
+            // Fullscreen only: the regular control row is hidden, so the
+            // essential controls are shown over the bottom of the video
+            Rectangle {
+                id: fullscreenBar
+                visible: app.videoFullscreen
+                anchors.left: parent.left
+                anchors.right: fullscreenButton.left
+                anchors.verticalCenter: fullscreenButton.verticalCenter
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                height: fullscreenBarRow.implicitHeight + 8
+                radius: height / 2
+                color: "#99000000"
+                z: 1
+
+                RowLayout {
+                    id: fullscreenBarRow
+                    anchors.fill: parent
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 16
+
+                    ToolButton {
+                        icon.source: videoPlayer.isPlaying ? "qrc:/images/pause.svg" : "qrc:/images/play.svg"
+                        onClicked: videoPlayer.isPlaying ? videoPlayer.pause() : videoPlayer.play()
+                    }
+
+                    Label {
+                        color: "white"
+                        text: formatVideoTime(videoPlayer.position)
+                    }
+
+                    Slider {
+                        id: fullscreenSeekSlider
+                        Layout.fillWidth: true
+                        from: 0
+                        to: 1
+                        Binding {
+                            target: fullscreenSeekSlider
+                            property: "value"
+                            value: videoPlayer.duration > 0 ? videoPlayer.position / videoPlayer.duration : 0
+                            when: !fullscreenSeekSlider.pressed
+                        }
+                        onMoved: app.seekVideoTo(value * videoPlayer.duration)
+                    }
+
+                    Label {
+                        color: "white"
+                        text: formatVideoTime(videoPlayer.duration)
+                    }
+                }
+            }
+
+            OverlayButton {
                 id: fullscreenButton
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -471,11 +594,6 @@ ApplicationWindow {
                 z: 1
                 icon.source: app.videoFullscreen ? "qrc:/images/fullscreen_exit.svg" : "qrc:/images/fullscreen.svg"
                 onClicked: app.toggleVideoFullscreen()
-
-                background: Rectangle {
-                    radius: width / 2
-                    color: "#66000000"
-                }
             }
 
 
@@ -508,24 +626,16 @@ ApplicationWindow {
 
             Slider {
                 id: seekSlider
+                Layout.fillWidth: true
                 from: 0
                 to: 1
-                Layout.fillWidth: true
                 Binding {
                     target: seekSlider
                     property: "value"
                     value: videoPlayer.duration > 0 ? videoPlayer.position / videoPlayer.duration : 0
                     when: !seekSlider.pressed
                 }
-                onMoved: {
-                    if (videoPlayer.duration > 0) {
-                        const targetPosition = Math.floor(value * videoPlayer.duration)
-                        videoPlayer.position = targetPosition
-                        if (syncManager && syncReady && !applyingRemoteUpdate) {
-                            syncManager.sendCommand("seek", targetPosition, videoPlayer.isPlaying)
-                        }
-                    }
-                }
+                onMoved: app.seekVideoTo(value * videoPlayer.duration)
             }
 
             Label {
