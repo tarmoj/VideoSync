@@ -1,8 +1,25 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(VideoSync VERSION 0.2.8 LANGUAGES CXX)
+project(VideoSync VERSION 0.2.9 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Build number within a release, e.g. 0.2.8+2. Bump it for re-uploads of the
+# same version to the stores; reset to 0 when PROJECT_VERSION changes.
+set(APP_BUILD_NUMBER 0 CACHE STRING "Build number within a release (0-99)")
+
+# Android versionCode must be a strictly increasing integer for Play Store:
+# MAJOR * 1000000 + MINOR * 10000 + PATCH * 100 + BUILD  (0.2.8+2 -> 20802)
+foreach(part MINOR PATCH)
+    if(PROJECT_VERSION_${part} GREATER 99)
+        message(FATAL_ERROR "PROJECT_VERSION_${part} must be <= 99 for versionCode")
+    endif()
+endforeach()
+if(NOT APP_BUILD_NUMBER MATCHES "^[0-9]+$" OR APP_BUILD_NUMBER GREATER 99)
+    message(FATAL_ERROR "APP_BUILD_NUMBER must be an integer 0-99")
+endif()
+math(EXPR APP_ANDROID_VERSION_CODE
+    "${PROJECT_VERSION_MAJOR} * 1000000 + ${PROJECT_VERSION_MINOR} * 10000 + ${PROJECT_VERSION_PATCH} * 100 + ${APP_BUILD_NUMBER}")
 
 find_package(Qt6 REQUIRED COMPONENTS Quick Multimedia Network WebSockets)
 
@@ -54,6 +71,8 @@ if(APPLE AND NOT IOS)
     )
 endif()
 
+target_compile_definitions(appVideoSync PRIVATE APP_VERSION="${PROJECT_VERSION}")
+
 target_link_libraries(appVideoSync
     PRIVATE Qt6::Quick Qt6::Multimedia Qt6::Network Qt6::WebSockets
 )
@@ -81,6 +100,13 @@ endif()
 if(ANDROID)
     set_property(TARGET appVideoSync PROPERTY QT_ANDROID_PACKAGE_NAME org.tarmoj.videosync)
     set_property(TARGET appVideoSync PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/android)
+
+    # androiddeployqt overwrites android:versionName/android:versionCode in the
+    # packaged manifest with these, so the Android version follows PROJECT_VERSION.
+    set_target_properties(appVideoSync PROPERTIES
+        QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}+${APP_BUILD_NUMBER}"
+        QT_ANDROID_VERSION_CODE ${APP_ANDROID_VERSION_CODE}
+    )
 endif()
 
 include(GNUInstallDirs)

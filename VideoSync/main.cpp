@@ -49,6 +49,7 @@ int main(int argc, char *argv[])
     app.setOrganizationName("Tarmo Johannes Events and Software");
     app.setOrganizationDomain("videosync.org");
     app.setApplicationName("VideoSync Player");
+    app.setApplicationVersion(QStringLiteral(APP_VERSION));
 
 #if !defined(Q_OS_ANDROID) && !defined(Q_OS_IOS)
     app.setWindowIcon(QIcon(QStringLiteral(":/images/VS.png")));

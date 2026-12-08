@@ -11,7 +11,7 @@ ApplicationWindow {
     width: 640
     height: 480
     visible: true
-    property string version: "0.2.8"
+    property string version: Qt.application.version
     title: qsTr("VideoSync") + " " + version
     color: Material.background
 
